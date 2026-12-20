@@ -1949,9 +1949,178 @@ summary::-webkit-details-marker {
   color: #f7e6c5;
 }
 
+
+/* ==========================================================================
+   Preloader & Interaction Lock (Анимация прогрузки ресурсов)
+   --------------------------------------------------------------------------
+   Блокирует взаимодействие со страницей до полной прогрузки и декодирования
+   ресурсов (шрифты, hero-арт, первичные кадры Canvas/WebGL), без кэширования
+   через Service Worker / Cache API, чтобы любые правки программы и контента
+   сразу отображались пользователям.
+   ========================================================================== */
+body.hc-loading {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.hc-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: var(--paper);
+  background-image: var(--grid);
+  background-size: 16px 16px;
+  color: var(--text);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s ease;
+  user-select: none;
+}
+
+.hc-preloader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.hc-preloader-box {
+  width: min(320px, 100%);
+  padding: 22px 24px 20px;
+  background: var(--paper-soft);
+  border: 2px solid var(--text);
+  box-shadow: 6px 6px 0 var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hc-preloader-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hc-preloader-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hc-preloader-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 0 rgba(205, 51, 29, 0.55);
+  animation: hc-pulse 1.15s ease-out infinite;
+}
+
+.hc-preloader-pct {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+
+.hc-preloader-track {
+  position: relative;
+  height: 6px;
+  width: 100%;
+  background: var(--paper-edge);
+  border: 1px solid rgba(32, 24, 58, 0.28);
+  overflow: hidden;
+}
+
+.hc-preloader-bar {
+  height: 100%;
+  width: 6%;
+  background: linear-gradient(90deg, var(--red) 0%, var(--orange) 55%, var(--blue) 100%);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hc-preloader-status {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: rgba(32, 24, 58, 0.78);
+  min-height: 1.35em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hc-preloader-tag {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border: 1px solid rgba(32, 24, 58, 0.25);
+  color: var(--blue);
+  background: var(--paper);
+}
+
+@keyframes hc-pulse {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(205, 51, 29, 0.55);
+  }
+  70% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 8px rgba(205, 51, 29, 0);
+  }
+  100% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(205, 51, 29, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-preloader,
+  .hc-preloader-bar {
+    transition-duration: 0.01ms;
+  }
+  .hc-preloader-dot {
+    animation: none;
+  }
+}
+
   </style>
 </head>
-<body class="print" id="home">
+<body class="print hc-loading" id="home" aria-busy="true">
+  <!--
+    Прелоадер прогрузки ресурсов:
+    Блокирует взаимодействие со страницей до готовности шрифтов, графики и
+    первого кадра анимаций (без Service Worker / Cache API).
+  -->
+  <div id="hc-preloader" class="hc-preloader" role="status" aria-live="polite" aria-label="Загрузка ресурсов сайта">
+    <div class="hc-preloader-box">
+      <div class="hc-preloader-top">
+        <span class="hc-preloader-brand">
+          <span class="hc-preloader-dot" aria-hidden="true"></span>
+          <span>HardCORE 2027</span>
+        </span>
+        <span class="hc-preloader-pct" id="hc-preloader-pct">0%</span>
+      </div>
+      <div class="hc-preloader-track" aria-hidden="true">
+        <div class="hc-preloader-bar" id="hc-preloader-bar"></div>
+      </div>
+      <div class="hc-preloader-status">
+        <span id="hc-preloader-text">Загрузка ресурсов…</span>
+        <span class="hc-preloader-tag" id="hc-preloader-tag">INIT</span>
+      </div>
+    </div>
+  </div>
   <a class="skip" href="#content" data-i18n="skip">К содержанию</a>
 
   <div class="head-bar">
@@ -3087,6 +3256,50 @@ if (menuToggle && mobileMenu) {
     TAPE_HOLES.push(bits);
   }
 
+  // Кэш статичных halftone-слоёв в offscreen-canvas и буфер снимка для плавного кроссфейда:
+  // убирает перерисовку ~1500 arc() и двойной рендер сцен на каждом кадре при переключении треков.
+  const halftoneCache = new Map();
+  const prevCanvas = document.createElement('canvas');
+  const prevCtx = prevCanvas.getContext('2d');
+  let hasPrevSnapshot = false;
+
+  function getHalftoneLayer(w, h, color, step, maxR, ox, oy, nx, ny, startD, endD) {
+    const key = `${w}|${h}|${dpr}|${color}|${step.toFixed(2)}|${maxR.toFixed(2)}|${ox.toFixed(1)}|${oy.toFixed(1)}|${nx}|${ny}|${startD}|${endD.toFixed(1)}`;
+    let layer = halftoneCache.get(key);
+    if (layer) return layer;
+
+    layer = document.createElement('canvas');
+    layer.width = Math.max(1, Math.round(w * dpr));
+    layer.height = Math.max(1, Math.round(h * dpr));
+    const octx = layer.getContext('2d');
+    if (octx) {
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      octx.fillStyle = color;
+      octx.beginPath();
+      for (let y = step * 0.5; y < h; y += step) {
+        const rowOffset = (Math.floor(y / step) % 2) * (step * 0.5);
+        for (let x = -step + rowOffset; x < w + step; x += step) {
+          const d = (x - ox) * nx + (y - oy) * ny;
+          const t = Math.max(0, Math.min(1, (d - startD) / (endD - startD)));
+          if (t > 0.04) {
+            const r = t * maxR;
+            octx.moveTo(x + r, y);
+            octx.arc(x, y, r, 0, Math.PI * 2);
+          }
+        }
+      }
+      octx.fill();
+    }
+    halftoneCache.set(key, layer);
+    return layer;
+  }
+
+  function prewarmHalftones(w, h) {
+    // Предварительно собираем halftone-слои OSS и SEC, чтобы первый клик по треку был мгновенным.
+    getHalftoneLayer(w, h, '#a80556', Math.max(6.5, Math.min(w, h) * 0.03), Math.max(2.1, Math.min(w, h) * 0.011), w * 0.35, h * 0.42, 0.85, 0.45, 0, Math.max(w, h) * 0.68);
+    getHalftoneLayer(w, h, '#d62828', Math.max(6.2, Math.min(w, h) * 0.028), Math.max(2.1, Math.min(w, h) * 0.0115), w * 0.34, h * 0.34, 0.78, 0.62, 0, Math.max(w, h) * 0.66);
+  }
+
   function resize() {
     const rect = container.getBoundingClientRect();
     const nextW = Math.max(120, Math.round(rect.width));
@@ -3100,24 +3313,14 @@ if (menuToggle && mobileMenu) {
     dpr = nextDpr;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
+    halftoneCache.clear();
+    prewarmHalftones(width, height);
     renderFrame();
   }
 
   function drawHalftoneCorner(w, h, color, step, maxR, ox, oy, nx, ny, startD, endD) {
-    ctx.fillStyle = color;
-    for (let y = step * 0.5; y < h; y += step) {
-      const rowOffset = (Math.floor(y / step) % 2) * (step * 0.5);
-      for (let x = -step + rowOffset; x < w + step; x += step) {
-        const d = (x - ox) * nx + (y - oy) * ny;
-        const t = Math.max(0, Math.min(1, (d - startD) / (endD - startD)));
-        if (t > 0.04) {
-          const r = t * maxR;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
+    const layer = getHalftoneLayer(w, h, color, step, maxR, ox, oy, nx, ny, startD, endD);
+    ctx.drawImage(layer, 0, 0, w, h);
   }
 
   // =========================================================================
@@ -4205,21 +4408,23 @@ if (menuToggle && mobileMenu) {
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    if (fadeProgress < 1 && prevTrack !== currentTrack) {
-      renderScene(prevTrack, width, height, simTime);
-      ctx.globalAlpha = fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
-      renderScene(currentTrack, width, height, simTime);
-      ctx.globalAlpha = 1;
-    } else {
-      renderScene(currentTrack, width, height, simTime);
-    }
+    // Рисуем только активную сцену + её зерно, а предыдущий кадр плавно гасим из готового снимка
+    renderScene(currentTrack, width, height, simTime);
 
-    // Shared authentic risograph ink/paper grain overlay
     if (grainPattern) {
       ctx.globalAlpha = 0.45;
       ctx.fillStyle = grainPattern;
       ctx.fillRect(0, 0, width, height);
       ctx.globalAlpha = 1;
+    }
+
+    if (fadeProgress < 1 && hasPrevSnapshot) {
+      const eased = fadeProgress * fadeProgress * (3 - 2 * fadeProgress);
+      ctx.globalAlpha = Math.max(0, 1 - eased);
+      ctx.drawImage(prevCanvas, 0, 0, width, height);
+      ctx.globalAlpha = 1;
+    } else if (fadeProgress >= 1) {
+      hasPrevSnapshot = false;
     }
     ctx.restore();
   }
@@ -4302,6 +4507,17 @@ if (menuToggle && mobileMenu) {
 
   function setTrack(nextTrack) {
     if (!TRACKS.includes(nextTrack) || nextTrack === currentTrack) return;
+    if (!reduceMotion && prevCtx && canvas.width > 0 && canvas.height > 0) {
+      if (prevCanvas.width !== canvas.width || prevCanvas.height !== canvas.height) {
+        prevCanvas.width = canvas.width;
+        prevCanvas.height = canvas.height;
+      }
+      prevCtx.clearRect(0, 0, prevCanvas.width, prevCanvas.height);
+      prevCtx.drawImage(canvas, 0, 0);
+      hasPrevSnapshot = true;
+    } else {
+      hasPrevSnapshot = false;
+    }
     prevTrack = currentTrack;
     currentTrack = nextTrack;
     container.dataset.liveTrack = nextTrack;
@@ -4391,9 +4607,17 @@ if (menuToggle && mobileMenu) {
     }
   });
 
-  // ResizeObserver on container (never canvas) to prevent HiDPI Grid feedback loops
+  // ResizeObserver on container (coalesced via rAF to avoid synchronous reflow spikes on track toggle)
   if (window.ResizeObserver) {
-    new ResizeObserver(resize).observe(container);
+    let resizeRaf = 0;
+    new ResizeObserver(() => {
+      if (!resizeRaf) {
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = 0;
+          resize();
+        });
+      }
+    }).observe(container);
   } else {
     window.addEventListener('resize', resize);
   }
@@ -6182,6 +6406,156 @@ function initSchedulePreview() {
 initSchedulePreview();
 initLanguage();
 
+/* ==========================================================================
+   Прогрузка ресурсов перед взаимодействием с сайтом (HardCORE 2027)
+   --------------------------------------------------------------------------
+   Показывает компактный прелоадер и блокирует прокрутку/клики, пока не
+   подготовятся шрифты, не декодируется hero-графика и не отрисуются первые
+   кадры анимаций. Кэширование через Service Worker / Cache API отключено,
+   чтобы любые изменения в «Программе» и других блоках были видны сразу.
+   ========================================================================== */
+(function initResourcePreloader() {
+  const overlay = document.getElementById('hc-preloader');
+  const barEl = document.getElementById('hc-preloader-bar');
+  const pctEl = document.getElementById('hc-preloader-pct');
+  const textEl = document.getElementById('hc-preloader-text');
+  const tagEl = document.getElementById('hc-preloader-tag');
+
+  if (!overlay) {
+    document.body.classList.remove('hc-loading');
+    document.body.setAttribute('aria-busy', 'false');
+    return;
+  }
+
+  const labels = {
+    ru: {
+      fonts: 'Подготовка шрифтов…',
+      media: 'Декодирование графики…',
+      render: 'Запуск анимаций…',
+      done: 'Готово'
+    },
+    kk: {
+      fonts: 'Қаріптерді дайындау…',
+      media: 'Графиканы өңдеу…',
+      render: 'Анимацияларды іске қосу…',
+      done: 'Дайын'
+    },
+    en: {
+      fonts: 'Preparing fonts…',
+      media: 'Decoding artwork…',
+      render: 'Initializing animations…',
+      done: 'Ready'
+    }
+  };
+
+  function getLangPack() {
+    const lang = (document.documentElement.lang || 'ru').slice(0, 2).toLowerCase();
+    return labels[lang] || labels.ru;
+  }
+
+  let currentPct = 0;
+  let finished = false;
+  const startedAt = performance.now();
+
+  function setProgress(pct, message, tag) {
+    if (finished && pct < 100) return;
+    currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
+    if (barEl) barEl.style.width = currentPct + '%';
+    if (pctEl) pctEl.textContent = currentPct + '%';
+    if (textEl && message) textEl.textContent = message;
+    if (tagEl && tag) tagEl.textContent = tag;
+  }
+
+  function unlockPage() {
+    if (finished) return;
+    finished = true;
+    setProgress(100, getLangPack().done, 'READY');
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const minDuration = reducedMotion ? 0 : 420;
+    const waitMs = Math.max(0, minDuration - (performance.now() - startedAt));
+
+    window.setTimeout(() => {
+      overlay.classList.add('is-done');
+      document.body.classList.remove('hc-loading');
+      document.body.setAttribute('aria-busy', 'false');
+      window.setTimeout(() => {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, reducedMotion ? 20 : 380);
+    }, waitMs);
+  }
+
+  // Страховка на случай зависания любого браузерного API: сайт всегда разблокируется.
+  const failSafeTimer = window.setTimeout(unlockPage, 4500);
+
+  async function waitFonts() {
+    setProgress(20, getLangPack().fonts, 'FONTS');
+    if (document.fonts && document.fonts.ready) {
+      try {
+        await document.fonts.ready;
+      } catch (_) {}
+    }
+    setProgress(45, getLangPack().media, 'MEDIA');
+  }
+
+  async function waitImages() {
+    const imgs = Array.from(document.querySelectorAll('img'));
+    if (!imgs.length) {
+      setProgress(75, getLangPack().render, 'SCENE');
+      return;
+    }
+    let doneCount = 0;
+    await Promise.all(
+      imgs.map((img) => {
+        const settle = () => {
+          doneCount += 1;
+          const ratio = doneCount / imgs.length;
+          setProgress(45 + ratio * 30, getLangPack().media, 'MEDIA');
+        };
+        if (img.complete && img.naturalWidth > 0) {
+          if (typeof img.decode === 'function') {
+            return img.decode().catch(() => {}).then(settle);
+          }
+          settle();
+          return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          const finishImg = () => {
+            if (typeof img.decode === 'function') {
+              img.decode().catch(() => {}).finally(() => { settle(); resolve(); });
+            } else {
+              settle();
+              resolve();
+            }
+          };
+          img.addEventListener('load', finishImg, { once: true });
+          img.addEventListener('error', () => { settle(); resolve(); }, { once: true });
+        });
+      })
+    );
+  }
+
+  function waitFirstPaintFrames() {
+    setProgress(85, getLangPack().render, 'SCENE');
+    const waitLoad = document.readyState === 'complete'
+      ? Promise.resolve()
+      : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+
+    return waitLoad.then(() => new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
+  }
+
+  Promise.resolve()
+    .then(waitFonts)
+    .then(waitImages)
+    .then(waitFirstPaintFrames)
+    .catch(() => {})
+    .finally(() => {
+      window.clearTimeout(failSafeTimer);
+      unlockPage();
+    });
+})();
   </script>
 </body>
 <!-- Embedded font licenses
